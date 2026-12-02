@@ -36,3 +36,4 @@ fastlane/*
 !fastlane/staticContent/
 Gemfile
 Gemfile.lock
+export_to_newcatroid.sh

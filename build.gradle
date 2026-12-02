@@ -32,16 +32,16 @@ buildscript {
 }
 
 plugins {
-    id "com.android.application" version '8.13.0' apply false
-    id "com.android.library"     version '8.13.0' apply false
+    id "com.android.application" version '8.6.0' apply false
+    id "com.android.library"     version '8.6.0' apply false
     id "org.jetbrains.kotlin.android" version "1.9.24" apply false
     id "io.gitlab.arturbosch.detekt" version "1.23.6" apply false
     id "com.getkeepsafe.dexcount"     version "4.0.0" apply false
 }
 
 ext {
-    androidCompileSdkVersion = 35
-    androidTargetSdkVersion = 35
+    androidCompileSdkVersion = 34
+    androidTargetSdkVersion = 34
     androidMinSdkVersion = 21
 
     androidSupportLibraryVersion = '28.0.0'
