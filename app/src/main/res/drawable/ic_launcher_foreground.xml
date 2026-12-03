@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Линейка (фиолетовая #9D34DA с лаймовыми #C8F97A и белыми делениями) -->
+    <group
+        android:pivotX="45"
+        android:pivotY="44"
+        android:rotation="13">
+        <path
+            android:fillColor="#9D34DA"
+            android:pathData="M35,19 C35,16.5 37,14.5 39.5,14.5 L51.5,14.5 C54,14.5 56,16.5 56,19 L56,48 L35,48 Z" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:pathData="M36.2,21 L44.5,21 M36.2,30 L44.5,30 M36.2,39 L44.5,39" />
+        <path
+            android:strokeColor="#C8F97A"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:pathData="M36.2,25.5 L41.5,25.5 M36.2,34.5 L41.5,34.5" />
+    </group>
+
+    <!-- Кисточка (бирюзовая ручка #1798B2, белый ободок, лаймовый ворс #C8F97A) -->
+    <group
+        android:pivotX="61"
+        android:pivotY="44"
+        android:rotation="16">
+        <path
+            android:fillColor="#1798B2"
+            android:pathData="M58.2,30 L64.2,30 L64.8,48 L57.6,48 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M58,25.2 L64.4,25.2 L64.2,30.2 L58.2,30.2 Z" />
+        <path
+            android:fillColor="#C8F97A"
+            android:pathData="M58,25.2 C56.6,19.8 59,15 62.6,12.2 C64.2,16.2 66,20.5 64.4,25.2 Z" />
+    </group>
+
+    <!-- Карандаш (фиолетовый #9D34DA, белый конус, лаймовый грифель #C8F97A) -->
+    <group
+        android:pivotX="71"
+        android:pivotY="45"
+        android:rotation="25">
+        <path
+            android:fillColor="#9D34DA"
+            android:pathData="M67.8,29.5 L74.2,29.5 L74.2,48 L67.8,48 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M67.8,29.5 L71,20.8 L74.2,29.5 Z" />
+        <path
+            android:fillColor="#C8F97A"
+            android:pathData="M69.7,24.3 L71,20.8 L72.3,24.3 Z" />
+    </group>
+
+    <!-- Кармашек: левая половина (#1798B2) и правая половина (#2C12E8) -->
+    <path
+        android:fillColor="#1798B2"
+        android:pathData="M54,39 L31.5,39 C28.2,39 26,41.3 26.2,44.6 L28.2,69 C28.6,74.6 31.8,78.6 37.2,81.2 L54,87 Z" />
+    <path
+        android:fillColor="#2C12E8"
+        android:pathData="M54,39 L76.5,39 C79.8,39 82,41.3 81.8,44.6 L79.8,69 C79.4,74.6 76.2,78.6 70.8,81.2 L54,87 Z" />
+
+    <!-- Лаймовые стежки строчки (#C8F97A) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#C8F97A"
+        android:strokeWidth="3.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M31,49 L30.6,43.8 L36.2,43.8 M42.8,43.8 L50,43.8 M58,43.8 L65.2,43.8 M71.8,43.8 L77.4,43.8 L77,49 M33,70.2 L33.5,73.8 C33.8,75.6 35,76.8 36.8,77.6 L39.2,78.6 M75,70.2 L74.5,73.8 C74.2,75.6 73,76.8 71.2,77.6 L68.8,78.6" />
+
+    <!-- Белые стежки строчки (#FFFFFF) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M31.6,55.5 L32.3,63.5 M76.4,55.5 L75.7,63.5 M44.5,80.6 L50.8,82.8 M63.5,80.6 L57.2,82.8" />
+</vector>

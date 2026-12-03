@@ -19,7 +19,7 @@
 
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="pocketpaint_app_name">Pocket Paint</string>
+    <string name="pocketpaint_app_name">NewPaint</string>
     <string name="button_brush">برس</string>
     <string name="button_cursor">کرسر</string>
     <string name="button_pipette">څاڅکي اخیستونکی</string>

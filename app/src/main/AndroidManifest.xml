@@ -23,11 +23,13 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="${appName}"
         tools:ignore="GoogleAppIndexingWarning,UnusedAttribute">
 
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name="org.catrobat.paintroid.MyProvider"
+            tools:replace="android:name"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
