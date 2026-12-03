@@ -57,6 +57,9 @@ open class DrawingSurface : SurfaceView, SurfaceHolder.Callback {
     private val canvasRect = Rect()
     private val framePaint = Paint()
     private val checkeredPattern = Paint()
+    private val cachedDrawingBoardBitmaps = arrayOfNulls<Bitmap>(2)
+    private val cachedDrawingBoardCanvas = Canvas()
+    private var cachedBoardIndex = 0
     private var surfaceDirty = false
     private var surfaceReady = false
     private var bgColor = 0
@@ -85,13 +88,11 @@ open class DrawingSurface : SurfaceView, SurfaceHolder.Callback {
         )
         framePaint.color = Color.BLACK
         framePaint.style = Paint.Style.STROKE
-        framePaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC)
-        val checkerboard =
+                val checkerboard =
             BitmapFactory.decodeResource(resources, R.drawable.pocketpaint_checkeredbg)
         val shader = BitmapShader(checkerboard, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
         checkeredPattern.shader = shader
-        checkeredPattern.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC)
-        val density = resources.displayMetrics.density
+                val density = resources.displayMetrics.density
         val callback: DrawingSurfaceListenerCallback = object : DrawingSurfaceListenerCallback {
             override fun getCurrentTool(): Tool? = toolReference.tool
 
@@ -101,6 +102,10 @@ open class DrawingSurface : SurfaceView, SurfaceHolder.Callback {
 
             override fun translatePerspective(x: Float, y: Float) {
                 perspective.translate(x, y)
+            }
+
+            override fun transformPerspective(scaleFactor: Float, deltaAngleDeg: Float, focusX: Float, focusY: Float, dx: Float, dy: Float) {
+                perspective.transform(scaleFactor, deltaAngleDeg, focusX, focusY, dx, dy)
             }
 
             override fun convertToCanvasFromSurface(surfacePoint: PointF) {
@@ -160,36 +165,63 @@ open class DrawingSurface : SurfaceView, SurfaceHolder.Callback {
 
     private fun drawBackground(surfaceViewCanvas: Canvas) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            surfaceViewCanvas.drawColor(bgColor, PorterDuff.Mode.SRC)
+            surfaceViewCanvas.drawColor(bgColor)
         } else {
             surfaceViewCanvas.save()
             surfaceViewCanvas.clipOutRect(canvasRect)
-            surfaceViewCanvas.drawColor(bgColor, PorterDuff.Mode.SRC)
+            surfaceViewCanvas.drawColor(bgColor)
             surfaceViewCanvas.restore()
         }
         surfaceViewCanvas.drawRect(canvasRect, checkeredPattern)
         surfaceViewCanvas.drawRect(canvasRect, framePaint)
     }
 
+    private fun obtainDrawingBoardBitmap(width: Int, height: Int): Bitmap? {
+        if (width <= 0 || height <= 0) return null
+        cachedBoardIndex = 1 - cachedBoardIndex
+        var bmp = cachedDrawingBoardBitmaps[cachedBoardIndex]
+        if (bmp == null || bmp.isRecycled || bmp.width != width || bmp.height != height) {
+            bmp?.recycle()
+            bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            cachedDrawingBoardBitmaps[cachedBoardIndex] = bmp
+        } else {
+            bmp.eraseColor(Color.TRANSPARENT)
+        }
+        return bmp
+    }
+
+    private fun isZoomActiveForTool(currentTool: Tool?): Boolean =
+        sharedPreferences.preferenceZoomWindowEnabled &&
+            zoomController.checkIfToolCompatibleWithZoomWindow(currentTool) == Constants.COMPATIBLE
+
     private fun drawLayers(surfaceViewCanvas: Canvas): Bitmap? {
         val currentTool = toolReference.tool
-        val bitmapOfDrawingBoard = Bitmap.createBitmap(layerModel.width, layerModel.height, Bitmap.Config.ARGB_8888)
         val currentLayerIndex = layerModel.currentLayer?.let { layerModel.getLayerIndexOf(it) }
+        val isEraser = currentTool?.toolType?.name.equals(ToolType.ERASER.name)
+        val needZoomBitmap = isZoomActiveForTool(currentTool)
 
-        if (currentTool?.toolType?.name.equals(ToolType.ERASER.name)) {
-            (layerModel as LayerModel).drawLayersOntoCanvas(surfaceViewCanvas)
-            surfaceViewCanvas.setBitmap(bitmapOfDrawingBoard)
+        if (isEraser) {
             (layerModel as LayerModel).drawLayersOntoCanvasCorrectOrderEraser(surfaceViewCanvas, currentLayerIndex, currentTool)
-        } else {
-            val drawingBoardCanvas = Canvas(bitmapOfDrawingBoard)
-            (layerModel as LayerModel).drawLayersOntoCanvasCorrectOrder(surfaceViewCanvas, currentLayerIndex, drawingBoardCanvas, currentTool)
+            if (needZoomBitmap) {
+                val bitmapOfDrawingBoard = obtainDrawingBoardBitmap(layerModel.width, layerModel.height) ?: return null
+                cachedDrawingBoardCanvas.setBitmap(bitmapOfDrawingBoard)
+                (layerModel as LayerModel).drawLayersOntoCanvas(cachedDrawingBoardCanvas)
+                return bitmapOfDrawingBoard
+            }
+            return null
         }
+
+        val bitmapOfDrawingBoard = if (needZoomBitmap) obtainDrawingBoardBitmap(layerModel.width, layerModel.height) else null
+        val drawingBoardCanvas = bitmapOfDrawingBoard?.let {
+            cachedDrawingBoardCanvas.setBitmap(it)
+            cachedDrawingBoardCanvas
+        }
+        (layerModel as LayerModel).drawLayersOntoCanvasCorrectOrder(surfaceViewCanvas, currentLayerIndex, drawingBoardCanvas, currentTool)
         return bitmapOfDrawingBoard
     }
 
     private fun handleZoomCompatibility(currentBitmap: Bitmap?) {
-        val currentTool = toolReference.tool
-        if (zoomController.checkIfToolCompatibleWithZoomWindow(currentTool) == Constants.COMPATIBLE) {
+        if (currentBitmap != null) {
             handler.post {
                 zoomController.setBitmap(currentBitmap)
             }
@@ -242,6 +274,10 @@ open class DrawingSurface : SurfaceView, SurfaceHolder.Callback {
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         surfaceReady = false
         drawingThread?.stop()
+        for (i in cachedDrawingBoardBitmaps.indices) {
+            cachedDrawingBoardBitmaps[i]?.recycle()
+            cachedDrawingBoardBitmaps[i] = null
+        }
     }
 
     private inner class DrawLoop : Runnable {
@@ -249,18 +285,17 @@ open class DrawingSurface : SurfaceView, SurfaceHolder.Callback {
         override fun run() {
             surfaceLock?.let {
                 synchronized(it) {
-                    if (!surfaceDirty && surfaceReady) {
+                    while (!surfaceDirty && surfaceReady) {
                         try {
                             it.wait()
                         } catch (e: InterruptedException) {
                             return
                         }
-                    } else {
-                        surfaceDirty = false
                     }
                     if (!surfaceReady) {
                         return
                     }
+                    surfaceDirty = false
                 }
             }
 
@@ -268,7 +303,11 @@ open class DrawingSurface : SurfaceView, SurfaceHolder.Callback {
             synchronized(holder) {
                 try {
                     idlingResource.increment()
-                    canvas = holder.lockCanvas()
+                    canvas = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        holder.lockHardwareCanvas()
+                    } else {
+                        holder.lockCanvas()
+                    }
                     canvas?.let {
                         doDraw(it)
                     }

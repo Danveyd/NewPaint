@@ -102,9 +102,8 @@ class BrushToolView : View, BrushToolPreview {
             changePaintColor(currentColor)
         }
 
-        if (callback?.maskFilter != null) {
-            canvasPaint.maskFilter = callback?.maskFilter
-        }
+        canvasPaint.maskFilter = callback?.maskFilter
+        canvasPaint.pathEffect = callback?.pathEffect
 
         val startX = right - width / CONSTANT_3F
         val startY = top + height - CONSTANT_56F

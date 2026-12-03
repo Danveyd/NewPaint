@@ -19,6 +19,8 @@
 package org.catrobat.paintroid.tools.options
 
 import android.graphics.MaskFilter
+import android.graphics.PathEffect
+import org.catrobat.paintroid.tools.BrushPreset
 import android.graphics.Paint
 import android.graphics.Paint.Cap
 import android.view.View
@@ -30,6 +32,8 @@ interface BrushToolOptionsView {
     fun setCurrentPaint(paint: Paint)
 
     fun setStrokeCapButtonChecked(strokeCap: Cap)
+
+    fun setBrushPresetChecked(preset: BrushPreset) {}
 
     fun setBrushChangedListener(onBrushChangedListener: OnBrushChangedListener)
 
@@ -44,6 +48,8 @@ interface BrushToolOptionsView {
     interface OnBrushChangedListener {
         fun setCap(strokeCap: Cap)
 
+        fun setPreset(preset: BrushPreset) {}
+
         fun setStrokeWidth(strokeWidth: Int)
     }
 
@@ -53,5 +59,6 @@ interface BrushToolOptionsView {
         val color: Int
         val toolType: ToolType
         val maskFilter: MaskFilter?
+        val pathEffect: PathEffect? get() = null
     }
 }

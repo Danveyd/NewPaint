@@ -27,7 +27,7 @@
                            android:tint="?attr/colorButtonNormal">
                         <corners android:topLeftRadius="2dp"
                                  android:topRightRadius="2dp"/>
-                        <solid android:color="@android:color/white" />
+                        <solid android:color="#003554" />
                         <padding android:left="8dp"
                                  android:top="4dp"
                                  android:right="8dp"

@@ -197,6 +197,15 @@ enum class ToolType(
         INVALID_RESOURCE_ID,
         true
     ),
+    BLUR(
+        R.string.button_blur,
+        R.string.help_content_smudge,
+        R.drawable.ic_pocketpaint_tool_blur,
+        EnumSet.of(StateChange.ALL),
+        R.id.pocketpaint_tools_blur,
+        INVALID_RESOURCE_ID,
+        true
+    ),
     SMUDGE(
         R.string.button_smudge,
         R.string.help_content_smudge,

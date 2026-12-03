@@ -33,6 +33,7 @@ import android.widget.SeekBar.OnSeekBarChangeListener
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import org.catrobat.paintroid.R
+import org.catrobat.paintroid.tools.BrushPreset
 import org.catrobat.paintroid.tools.helper.DefaultNumberRangeFilter
 import org.catrobat.paintroid.tools.options.BrushToolOptionsView
 import org.catrobat.paintroid.tools.options.BrushToolOptionsView.OnBrushChangedListener
@@ -51,6 +52,8 @@ class DefaultBrushToolOptionsView(rootView: ViewGroup) : BrushToolOptionsView {
     private var strokeCapButtonsGroup: ChipGroup
     private var buttonCircle: Chip
     private val buttonRect: Chip
+    private val buttonAirbrush: Chip
+    private val buttonDashed: Chip
     private var brushToolPreview: BrushToolPreview
     private val topLayout: View
     private val bottomLayout: View
@@ -68,6 +71,8 @@ class DefaultBrushToolOptionsView(rootView: ViewGroup) : BrushToolOptionsView {
             strokeCapButtonsGroup = findViewById(R.id.pocketpaint_stroke_types)
             buttonCircle = findViewById(R.id.pocketpaint_stroke_ibtn_circle)
             buttonRect = findViewById(R.id.pocketpaint_stroke_ibtn_rect)
+            buttonAirbrush = findViewById(R.id.pocketpaint_stroke_ibtn_airbrush)
+            buttonDashed = findViewById(R.id.pocketpaint_stroke_ibtn_dashed)
             brushWidthSeekBar = findViewById(R.id.pocketpaint_stroke_width_seek_bar)
             brushWidthSeekBar.setOnSeekBarChangeListener(OnBrushChangedWidthSeekBarListener())
             brushSizeText = findViewById(R.id.pocketpaint_stroke_width_width_text)
@@ -78,6 +83,8 @@ class DefaultBrushToolOptionsView(rootView: ViewGroup) : BrushToolOptionsView {
         brushSizeText.filters = arrayOf<InputFilter>(DefaultNumberRangeFilter(MIN_VAL, MAX_VAL))
         buttonCircle.setOnClickListener { onCircleButtonClicked() }
         buttonRect.setOnClickListener { onRectButtonClicked() }
+        buttonAirbrush.setOnClickListener { onPresetButtonClicked(BrushPreset.AIRBRUSH, buttonAirbrush) }
+        buttonDashed.setOnClickListener { onPresetButtonClicked(BrushPreset.DASHED, buttonDashed) }
         brushSizeText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(charSequence: CharSequence, i: Int, i1: Int, i2: Int) =
                 Unit
@@ -99,10 +106,21 @@ class DefaultBrushToolOptionsView(rootView: ViewGroup) : BrushToolOptionsView {
         })
     }
 
+    private fun onPresetButtonClicked(preset: BrushPreset, chip: Chip) {
+        brushChangedListener?.setPreset(preset)
+        buttonCircle.isChecked = chip == buttonCircle
+        buttonRect.isChecked = chip == buttonRect
+        buttonAirbrush.isChecked = chip == buttonAirbrush
+        buttonDashed.isChecked = chip == buttonDashed
+        invalidate()
+    }
+
     private fun onRectButtonClicked() {
-        updateStrokeCap(Cap.SQUARE)
+        brushChangedListener?.setPreset(BrushPreset.SQUARE)
         buttonRect.isChecked = true
         buttonCircle.isChecked = false
+        buttonAirbrush.isChecked = false
+        buttonDashed.isChecked = false
         invalidate()
     }
 
@@ -111,10 +129,21 @@ class DefaultBrushToolOptionsView(rootView: ViewGroup) : BrushToolOptionsView {
     }
 
     private fun onCircleButtonClicked() {
-        updateStrokeCap(Cap.ROUND)
+        brushChangedListener?.setPreset(BrushPreset.ROUND)
         buttonCircle.isChecked = true
         buttonRect.isChecked = false
+        buttonAirbrush.isChecked = false
+        buttonDashed.isChecked = false
         invalidate()
+    }
+
+    override fun setBrushPresetChecked(preset: BrushPreset) {
+        when (preset) {
+            BrushPreset.ROUND -> strokeCapButtonsGroup.check(buttonCircle.id)
+            BrushPreset.SQUARE -> strokeCapButtonsGroup.check(buttonRect.id)
+            BrushPreset.AIRBRUSH -> strokeCapButtonsGroup.check(buttonAirbrush.id)
+            BrushPreset.DASHED -> strokeCapButtonsGroup.check(buttonDashed.id)
+        }
     }
 
     fun adjustOptionsView() {

@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/color_picker_base_layout"
+    android:background="#003554"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -79,6 +80,8 @@
                 android:layout_centerVertical="true"
                 android:backgroundTint="@color/pocketpaint_color_picker_btn_color"
                 android:text="@string/color_picker_pipette"
+                android:textColor="@android:color/white"
+                app:iconTint="@android:color/white"
                 app:icon="@drawable/ic_color_picker_pipette"
                 app:iconGravity="textStart"
                 tools:ignore="RelativeOverlap" />
@@ -129,11 +132,12 @@
 
         <org.catrobat.paintroid.colorpicker.AlphaSliderView
             android:id="@+id/color_alpha_slider"
-            android:layout_width="wrap_content"
-            android:layout_height="22dp"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
             android:layout_marginStart="12dp"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="10dp"
             android:layout_marginEnd="12dp"
+            android:layout_marginBottom="16dp"
             android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

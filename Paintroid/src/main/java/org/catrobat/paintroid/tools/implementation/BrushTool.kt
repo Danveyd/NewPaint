@@ -1,25 +1,10 @@
-/*
- * Paintroid: An image manipulation application for Android.
- * Copyright (C) 2010-2022 The Catrobat Team
- * (<http://developer.catrobat.org/credits>)
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as
- * published by the Free Software Foundation, either version 3 of the
- * License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 package org.catrobat.paintroid.tools.implementation
 
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PathMeasure
 import android.graphics.PointF
 import android.view.View
 import androidx.test.espresso.idling.CountingIdlingResource
@@ -40,6 +25,7 @@ import org.catrobat.paintroid.tools.options.BrushToolOptionsView
 import org.catrobat.paintroid.tools.options.ToolOptionsViewController
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 open class BrushTool(
@@ -66,48 +52,71 @@ open class BrushTool(
     var initialEventCoordinate: PointF? = null
     private var pathInsideBitmap = false
     private val drawToolMovedDistance = PointF(0f, 0f)
-
     val pointArray = mutableListOf<PointF>()
+
+    private val pathLock = Any()
+    private val renderPathSnapshot = Path()
+    private val dashedPaint = Paint()
+    private val dashSegment = Path()
+    private val pathMeasure = PathMeasure()
+    private var hasRenderPath = false
+    private var awaitingCommit = false
 
     init {
         toolOptionsViewController.enable()
         pathToDraw.incReserve(1)
         brushToolOptionsView.setBrushChangedListener(CommonBrushChangedListener(this))
-        brushToolOptionsView.setBrushPreviewListener(
-            CommonBrushPreviewListener(
-                toolPaint,
-                toolType
-            )
-        )
+        brushToolOptionsView.setBrushPreviewListener(CommonBrushPreviewListener(toolPaint, toolType))
         brushToolOptionsView.setCurrentPaint(toolPaint.paint)
         brushToolOptionsView.setStrokeCapButtonChecked(toolPaint.strokeCap)
+        brushToolOptionsView.setBrushPresetChecked(toolPaint.brushPreset)
     }
 
     override fun draw(canvas: Canvas) {
+        val paint = previewPaint
+        synchronized(pathLock) {
+            if (!hasRenderPath) return
+            renderPathSnapshot.set(pathToDraw)
+        }
         canvas.run {
             save()
             clipRect(0, 0, workspace.width, workspace.height)
-            drawPath(pathToDraw, previewPaint)
+            if (paint.pathEffect is DashPathEffect) {
+                drawDashedPath(this, renderPathSnapshot, paint)
+            } else {
+                drawPath(renderPathSnapshot, paint)
+            }
             restore()
         }
+    }
+
+    private fun drawDashedPath(canvas: Canvas, path: Path, basePaint: Paint) {
+        dashedPaint.set(basePaint)
+        dashedPaint.pathEffect = null
+        val w = basePaint.strokeWidth.coerceAtLeast(1f)
+        val dash = (w * 1.1f).coerceAtLeast(2f)
+        val gap = (w * 1.6f).coerceAtLeast(3f)
+        val step = dash + gap
+        pathMeasure.setPath(path, false)
+        do {
+            val len = pathMeasure.length
+            var dist = 0f
+            while (dist < len) {
+                dashSegment.rewind()
+                pathMeasure.getSegment(dist, min(dist + dash, len), dashSegment, true)
+                canvas.drawPath(dashSegment, dashedPaint)
+                dist += step
+            }
+        } while (pathMeasure.nextContour())
     }
 
     private fun hideBrushSpecificLayoutOnHandleDown() {
         if (toolOptionsViewController.isVisible) {
             if (brushToolOptionsView.getTopToolOptions().visibility == View.VISIBLE) {
-                toolOptionsViewController.slideUp(
-                    brushToolOptionsView.getTopToolOptions(),
-                    willHide = true,
-                    showOptionsView = false
-                )
+                toolOptionsViewController.slideUp(brushToolOptionsView.getTopToolOptions(), willHide = true, showOptionsView = false)
             }
-
             if (brushToolOptionsView.getBottomToolOptions().visibility == View.VISIBLE) {
-                toolOptionsViewController.slideDown(
-                    brushToolOptionsView.getBottomToolOptions(),
-                    willHide = true,
-                    showOptionsView = false
-                )
+                toolOptionsViewController.slideDown(brushToolOptionsView.getBottomToolOptions(), willHide = true, showOptionsView = false)
             }
         }
     }
@@ -115,19 +124,10 @@ open class BrushTool(
     private fun showBrushSpecificLayoutOnHandleUp() {
         if (!toolOptionsViewController.isVisible) {
             if (brushToolOptionsView.getBottomToolOptions().visibility == View.INVISIBLE) {
-                toolOptionsViewController.slideDown(
-                    brushToolOptionsView.getTopToolOptions(),
-                    willHide = false,
-                    showOptionsView = true
-                )
+                toolOptionsViewController.slideDown(brushToolOptionsView.getTopToolOptions(), willHide = false, showOptionsView = true)
             }
-
             if (brushToolOptionsView.getBottomToolOptions().visibility == View.INVISIBLE) {
-                toolOptionsViewController.slideUp(
-                    brushToolOptionsView.getBottomToolOptions(),
-                    willHide = false,
-                    showOptionsView = true
-                )
+                toolOptionsViewController.slideUp(brushToolOptionsView.getBottomToolOptions(), willHide = false, showOptionsView = true)
             }
         }
     }
@@ -137,7 +137,14 @@ open class BrushTool(
         super.handleDown(coordinate)
         initialEventCoordinate = PointF(coordinate.x, coordinate.y)
         previousEventCoordinate = PointF(coordinate.x, coordinate.y)
-        pathToDraw.moveTo(coordinate.x, coordinate.y)
+        synchronized(pathLock) {
+            if (awaitingCommit) {
+                awaitingCommit = false
+                pathToDraw.rewind()
+            }
+            pathToDraw.moveTo(coordinate.x, coordinate.y)
+            hasRenderPath = true
+        }
         drawToolMovedDistance.set(0f, 0f)
         pointArray.add(PointF(coordinate.x, coordinate.y))
         pathInsideBitmap = workspace.contains(coordinate)
@@ -162,8 +169,13 @@ open class BrushTool(
             hideBrushSpecificLayoutOnHandleDown()
         }
         previousEventCoordinate?.let {
-            pathToDraw.quadTo(it.x, it.y, coordinate.x, coordinate.y)
-            pathToDraw.incReserve(1)
+            val midX = (it.x + coordinate.x) * 0.5f
+            val midY = (it.y + coordinate.y) * 0.5f
+            synchronized(pathLock) {
+                pathToDraw.quadTo(it.x, it.y, midX, midY)
+                pathToDraw.incReserve(1)
+                hasRenderPath = true
+            }
             drawToolMovedDistance.set(
                 drawToolMovedDistance.x + abs(coordinate.x - it.x),
                 drawToolMovedDistance.y + abs(coordinate.y - it.y)
@@ -205,10 +217,32 @@ open class BrushTool(
         }
     }
 
+    override fun resetInternalState(stateChange: StateChange) {
+        if (stateChange == StateChange.MOVE_CANCELED) {
+            synchronized(pathLock) { awaitingCommit = false }
+        }
+        super.resetInternalState(stateChange)
+    }
+
     override fun toolPositionCoordinates(coordinate: PointF): PointF = coordinate
 
+    fun clearCommittedPathPreview() {
+        synchronized(pathLock) {
+            if (awaitingCommit) {
+                awaitingCommit = false
+                hasRenderPath = false
+                pathToDraw.rewind()
+            }
+        }
+    }
+
     override fun resetInternalState() {
-        pathToDraw.rewind()
+        synchronized(pathLock) {
+            if (!awaitingCommit) {
+                hasRenderPath = false
+                pathToDraw.rewind()
+            }
+        }
         pointArray.clear()
         initialEventCoordinate = null
         previousEventCoordinate = null
@@ -223,21 +257,23 @@ open class BrushTool(
         initialEventCoordinate == null || previousEventCoordinate == null
 
     private fun addPathCommand(coordinate: PointF): Boolean {
-        pathToDraw.lineTo(coordinate.x, coordinate.y)
+        synchronized(pathLock) {
+            pathToDraw.lineTo(coordinate.x, coordinate.y)
+        }
 
         if (!pathInsideBitmap) {
             resetInternalState(StateChange.RESET_INTERNAL_STATE)
             return false
         }
 
+        synchronized(pathLock) { if (toolType == ToolType.BRUSH) awaitingCommit = true }
         if (toolType == ToolType.ERASER) {
             val command = commandFactory.createPathCommand(bitmapPaint, pathToDraw)
             commandManager.addCommand(command)
         } else {
             var distance: Double? = null
             initialEventCoordinate?.apply {
-                distance =
-                    sqrt(((coordinate.x - x) * (coordinate.x - x) + (coordinate.y - y) * (coordinate.y - y)).toDouble())
+                distance = sqrt(((coordinate.x - x) * (coordinate.x - x) + (coordinate.y - y) * (coordinate.y - y)).toDouble())
             }
             val speed = distance?.div(drawTime)
 
@@ -262,6 +298,14 @@ open class BrushTool(
         }
 
         pointArray.clear()
+        synchronized(pathLock) {
+            if (toolType == ToolType.BRUSH) {
+                awaitingCommit = true
+                pathToDraw.moveTo(coordinate.x, coordinate.y)
+                pathToDraw.lineTo(coordinate.x + 0.01f, coordinate.y)
+                hasRenderPath = true
+            }
+        }
         val command = commandFactory.createPointCommand(bitmapPaint, coordinate)
         commandManager.addCommand(command)
         return true

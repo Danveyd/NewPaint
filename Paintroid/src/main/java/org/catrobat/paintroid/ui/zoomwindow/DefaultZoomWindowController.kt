@@ -227,6 +227,7 @@ class DefaultZoomWindowController
             ToolType.ERASER.name,
             ToolType.PIPETTE.name,
             ToolType.CLIP.name,
+            ToolType.BLUR.name,
             ToolType.SMUDGE.name -> Constants.COMPATIBLE
             else -> Constants.NOT_COMPATIBLE
         }

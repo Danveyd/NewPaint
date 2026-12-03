@@ -3,5 +3,5 @@
     <item android:state_checked="true"
         android:color="@color/pocketpaint_colorPrimary" />
     <item android:state_checked="false"
-        android:color="@color/design_default_color_background" />
+        android:color="#003554" />
 </selector>

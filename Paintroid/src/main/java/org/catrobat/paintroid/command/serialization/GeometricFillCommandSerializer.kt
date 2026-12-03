@@ -29,6 +29,7 @@ import org.catrobat.paintroid.tools.drawable.OvalDrawable
 import org.catrobat.paintroid.tools.drawable.RectangleDrawable
 import org.catrobat.paintroid.tools.drawable.ShapeDrawable
 import org.catrobat.paintroid.tools.drawable.StarDrawable
+import org.catrobat.paintroid.tools.drawable.TriangleDrawable
 
 class GeometricFillCommandSerializer(version: Int) : VersionSerializer<GeometricFillCommand>(version) {
     override fun write(kryo: Kryo, output: Output, command: GeometricFillCommand) {
@@ -107,5 +108,17 @@ class GeometricFillCommandSerializer(version: Int) : VersionSerializer<Geometric
 
         override fun readCurrentVersion(kryo: Kryo, input: Input, type: Class<out StarDrawable>): StarDrawable =
             StarDrawable()
+    }
+
+    class TriangleDrawableSerializer(version: Int) : VersionSerializer<TriangleDrawable>(version) {
+        override fun write(kryo: Kryo, output: Output, command: TriangleDrawable) {
+            // Has no member variables to save
+        }
+
+        override fun read(kryo: Kryo, input: Input, type: Class<out TriangleDrawable>): TriangleDrawable =
+            super.handleVersions(this, kryo, input, type)
+
+        override fun readCurrentVersion(kryo: Kryo, input: Input, type: Class<out TriangleDrawable>): TriangleDrawable =
+            TriangleDrawable()
     }
 }

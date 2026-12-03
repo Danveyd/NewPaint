@@ -30,6 +30,7 @@ import org.catrobat.paintroid.command.CommandFactory
 import org.catrobat.paintroid.command.CommandManager
 import org.catrobat.paintroid.command.implementation.DefaultCommandFactory
 import org.catrobat.paintroid.tools.ContextCallback
+import org.catrobat.paintroid.tools.BrushPreset
 import org.catrobat.paintroid.tools.Tool
 import org.catrobat.paintroid.tools.Tool.StateChange
 import org.catrobat.paintroid.tools.ToolPaint
@@ -82,6 +83,10 @@ abstract class BaseTool(
 
     override fun changePaintStrokeWidth(strokeWidth: Int) {
         toolPaint.strokeWidth = strokeWidth.toFloat()
+    }
+
+    override fun changeBrushPreset(preset: BrushPreset) {
+        toolPaint.brushPreset = preset
     }
 
     override fun changePaintStrokeCap(cap: Cap) {

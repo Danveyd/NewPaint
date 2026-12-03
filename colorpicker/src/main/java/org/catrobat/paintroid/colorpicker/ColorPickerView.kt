@@ -18,6 +18,7 @@
  */
 package org.catrobat.paintroid.colorpicker
 
+import android.view.MotionEvent
 import android.content.Context
 import android.graphics.Color
 import android.os.Parcel
@@ -229,5 +230,13 @@ class ColorPickerView : LinearLayoutCompat {
             override fun createFromParcel(parcel: Parcel) = SavedState(parcel)
             override fun newArray(size: Int): Array<SavedState?> = arrayOfNulls(size)
         }
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent?): Boolean {
+        when (event?.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> parent?.requestDisallowInterceptTouchEvent(true)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> parent?.requestDisallowInterceptTouchEvent(false)
+        }
+        return super.dispatchTouchEvent(event)
     }
 }

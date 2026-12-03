@@ -5,7 +5,7 @@ import org.catrobat.paintroid.command.serialization.SerializablePath
 
 object AdvancedSettingsAlgorithms {
     @kotlin.jvm.JvmField
-    var smoothing = true
+    var smoothing = false
 
     const val threshold = 0.2
     const val divider = 3

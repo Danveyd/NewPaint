@@ -32,6 +32,7 @@ import org.catrobat.paintroid.ui.zoomwindow.ZoomWindowController
 import kotlin.collections.ArrayList
 import kotlin.collections.MutableList
 import kotlin.collections.mutableListOf
+import kotlin.math.atan2
 import kotlin.math.hypot
 
 private const val DRAWER_EDGE_SIZE = 20f
@@ -46,6 +47,8 @@ open class DrawingSurfaceListener(
 ) : OnTouchListener {
     private var touchMode: TouchMode
     private var pointerDistance = 0f
+    private var pointerAngle = 0f
+    private var hasPinchAnchor = false
     private var xMidPoint = 0f
     private var yMidPoint = 0f
     private var eventX = 0f
@@ -83,6 +86,9 @@ open class DrawingSurfaceListener(
         return hypot(x, y)
     }
 
+    private fun calculatePointerAngle(event: MotionEvent): Float =
+        Math.toDegrees(atan2((event.getY(1) - event.getY(0)).toDouble(), (event.getX(1) - event.getX(0)).toDouble())).toFloat()
+
     private fun calculateMidPoint(event: MotionEvent) {
         xMidPoint = (event.getX(0) + event.getX(1)) / 2f
         yMidPoint = (event.getY(0) + event.getY(1)) / 2f
@@ -118,6 +124,13 @@ open class DrawingSurfaceListener(
                 }
             } else if (touchMode != TouchMode.PINCH) {
                 touchMode = TouchMode.DRAW
+                for (h in 0 until event.historySize) {
+                    val hx = event.getHistoricalX(h)
+                    val hy = event.getHistoricalY(h)
+                    val hp = PointF(hx, hy)
+                    callback.convertToCanvasFromSurface(hp)
+                    currentTool.handleMove(hp, shouldAnimate)
+                }
                 currentTool.handleMove(canvasTouchPoint, shouldAnimate)
             }
             handleZoomWindowOnMove(currentTool, event)
@@ -127,17 +140,25 @@ open class DrawingSurfaceListener(
                 currentTool?.resetInternalState(StateChange.MOVE_CANCELED)
             }
             touchMode = TouchMode.PINCH
-            val pointerDistanceOld = pointerDistance
-            pointerDistance = calculatePointerDistance(event)
-            if (pointerDistanceOld > 0 && pointerDistanceOld != pointerDistance) {
-                val scale = pointerDistance / pointerDistanceOld
-                callback.multiplyPerspectiveScale(scale)
-            }
+            val newDist = calculatePointerDistance(event)
+            val newAngle = calculatePointerAngle(event)
             xOld = xMidPoint
             yOld = yMidPoint
             calculateMidPoint(event)
-            if (xOld > 0 && xMidPoint != xOld || yOld > 0 && yMidPoint != yOld) {
-                callback.translatePerspective(xMidPoint - xOld, yMidPoint - yOld)
+            if (!hasPinchAnchor) {
+                hasPinchAnchor = true
+                pointerDistance = newDist
+                pointerAngle = newAngle
+            } else {
+                val scale = if (pointerDistance > 0f && newDist > 0f) newDist / pointerDistance else 1f
+                var deltaAngle = newAngle - pointerAngle
+                if (deltaAngle > 180f) deltaAngle -= 360f
+                if (deltaAngle < -180f) deltaAngle += 360f
+                val dx = xMidPoint - xOld
+                val dy = yMidPoint - yOld
+                pointerDistance = newDist
+                pointerAngle = newAngle
+                callback.transformPerspective(scale, deltaAngle, xMidPoint, yMidPoint, dx, dy)
             }
             zoomController.dismissOnPinch()
         }
@@ -209,7 +230,9 @@ open class DrawingSurfaceListener(
                 } else {
                     currentTool?.resetInternalState(StateChange.MOVE_CANCELED)
                 }
+                hasPinchAnchor = false
                 pointerDistance = 0f
+                pointerAngle = 0f
                 xMidPoint = 0f
                 yMidPoint = 0f
                 eventX = 0f
@@ -218,12 +241,18 @@ open class DrawingSurfaceListener(
                 if (callZoomWindow) zoomController.dismiss()
                 callback.getCurrentTool()?.handToolMode()
             }
-            MotionEvent.ACTION_POINTER_UP ->
-            {
-                currentTool?.handleDownAnimations(canvasTouchPoint)
-                currentTool?.handleUpAnimations(canvasTouchPoint)
+            MotionEvent.ACTION_POINTER_UP -> {
+                hasPinchAnchor = false
+                pointerDistance = 0f
+                pointerAngle = 0f
+                xMidPoint = 0f
+                yMidPoint = 0f
+                if (touchMode != TouchMode.PINCH) {
+                    currentTool?.handleDownAnimations(canvasTouchPoint)
+                    currentTool?.handleUpAnimations(canvasTouchPoint)
+                }
                 drawingSurface.refreshDrawingSurface()
-                return false
+                return true
             }
         }
         drawingSurface.refreshDrawingSurface()
@@ -262,6 +291,11 @@ open class DrawingSurfaceListener(
         fun multiplyPerspectiveScale(factor: Float)
 
         fun translatePerspective(x: Float, y: Float)
+
+        fun transformPerspective(scaleFactor: Float, deltaAngleDeg: Float, focusX: Float, focusY: Float, dx: Float, dy: Float) {
+            if (scaleFactor != 1f) multiplyPerspectiveScale(scaleFactor)
+            if (dx != 0f || dy != 0f) translatePerspective(dx, dy)
+        }
 
         fun convertToCanvasFromSurface(surfacePoint: PointF)
 

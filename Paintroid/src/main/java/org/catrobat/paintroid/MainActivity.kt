@@ -677,6 +677,13 @@ class MainActivity : AppCompatActivity(), MainView, CommandListener {
                 layerPresenter.invalidate()
             }
             presenterMain.onCommandPostExecute()
+            val curTool = toolReference.tool
+            if (curTool is org.catrobat.paintroid.tools.implementation.BlurTool) {
+                curTool.resetInternalState(org.catrobat.paintroid.tools.Tool.StateChange.RESET_INTERNAL_STATE)
+            } else if (curTool is org.catrobat.paintroid.tools.implementation.BrushTool) {
+                curTool.clearCommittedPathPreview()
+            }
+            drawingSurface.refreshDrawingSurface()
         }
     }
 

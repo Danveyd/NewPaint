@@ -26,7 +26,10 @@ import android.graphics.Paint
 import android.graphics.Paint.Cap
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.BlurMaskFilter
+import android.graphics.DashPathEffect
 import android.graphics.Shader
+import org.catrobat.paintroid.tools.BrushPreset
 import org.catrobat.paintroid.R
 import org.catrobat.paintroid.tools.ToolPaint
 
@@ -44,15 +47,14 @@ class DefaultToolPaint(private val context: Context) : ToolPaint {
         strokeWidth = STROKE_25
     }
 
-    override val checkeredShader: Shader?
-        get() {
-            val checkerboard =
-                BitmapFactory.decodeResource(context.resources, R.drawable.pocketpaint_checkeredbg)
-            if (checkerboard != null) {
-                return BitmapShader(checkerboard, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-            }
-            return null
+    private val cachedCheckeredShader: Shader? by lazy {
+        BitmapFactory.decodeResource(context.resources, R.drawable.pocketpaint_checkeredbg)?.let {
+            BitmapShader(it, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
         }
+    }
+
+    override val checkeredShader: Shader?
+        get() = cachedCheckeredShader
 
     override val previewPaint: Paint
         get() = Paint().apply { set(bitmapPaint) }
@@ -76,6 +78,59 @@ class DefaultToolPaint(private val context: Context) : ToolPaint {
             }
         }
 
+    private var currentBrushPreset = BrushPreset.ROUND
+
+    override var brushPreset: BrushPreset
+        get() = currentBrushPreset
+        set(value) {
+            currentBrushPreset = value
+            when (value) {
+                BrushPreset.ROUND -> {
+                    strokeCap = Cap.ROUND
+                    bitmapPaint.strokeJoin = Paint.Join.ROUND
+                    bitmapPaint.maskFilter = null
+                    bitmapPaint.pathEffect = null
+                }
+                BrushPreset.SQUARE -> {
+                    strokeCap = Cap.SQUARE
+                    bitmapPaint.strokeJoin = Paint.Join.MITER
+                    bitmapPaint.maskFilter = null
+                    bitmapPaint.pathEffect = null
+                }
+                BrushPreset.AIRBRUSH -> {
+                    strokeCap = Cap.ROUND
+                    bitmapPaint.strokeJoin = Paint.Join.ROUND
+                    bitmapPaint.pathEffect = null
+                    applyBrushEffects()
+                }
+                BrushPreset.DASHED -> {
+                    strokeCap = Cap.ROUND
+                    bitmapPaint.strokeJoin = Paint.Join.ROUND
+                    bitmapPaint.maskFilter = null
+                    applyBrushEffects()
+                }
+            }
+            previewPaint.set(bitmapPaint)
+        }
+
+    private fun applyBrushEffects() {
+        val w = bitmapPaint.strokeWidth.coerceAtLeast(1f)
+        when (currentBrushPreset) {
+            BrushPreset.AIRBRUSH -> {
+                val radius = (w * 0.75f).coerceIn(2f, 32f)
+                bitmapPaint.maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL)
+                bitmapPaint.pathEffect = null
+            }
+            BrushPreset.DASHED -> {
+                val dash = (w * 1.1f).coerceAtLeast(2f)
+                val gap = (w * 1.6f).coerceAtLeast(3f)
+                bitmapPaint.maskFilter = null
+                bitmapPaint.pathEffect = DashPathEffect(floatArrayOf(dash, gap), 0f)
+            }
+            else -> {}
+        }
+    }
+
     override var strokeWidth: Float
         get() = bitmapPaint.strokeWidth
         set(strokeWidth) {
@@ -87,6 +142,7 @@ class DefaultToolPaint(private val context: Context) : ToolPaint {
             }
             bitmapPaint.isAntiAlias = antiAliasing
             previewPaint.isAntiAlias = antiAliasing
+            applyBrushEffects()
         }
 
     override var strokeCap: Cap
@@ -94,6 +150,9 @@ class DefaultToolPaint(private val context: Context) : ToolPaint {
         set(strokeCap) {
             bitmapPaint.strokeCap = strokeCap
             previewPaint.strokeCap = strokeCap
+            if (currentBrushPreset == BrushPreset.ROUND || currentBrushPreset == BrushPreset.SQUARE) {
+                currentBrushPreset = if (strokeCap == Cap.SQUARE) BrushPreset.SQUARE else BrushPreset.ROUND
+            }
         }
 
     override var paint: Paint

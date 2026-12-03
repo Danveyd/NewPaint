@@ -19,12 +19,17 @@
 package org.catrobat.paintroid.tools.common
 
 import android.graphics.Paint.Cap
+import org.catrobat.paintroid.tools.BrushPreset
 import org.catrobat.paintroid.tools.Tool
 import org.catrobat.paintroid.tools.options.BrushToolOptionsView.OnBrushChangedListener
 
 class CommonBrushChangedListener(private val tool: Tool) : OnBrushChangedListener {
     override fun setCap(strokeCap: Cap) {
         tool.changePaintStrokeCap(strokeCap)
+    }
+
+    override fun setPreset(preset: BrushPreset) {
+        tool.changeBrushPreset(preset)
     }
 
     override fun setStrokeWidth(strokeWidth: Int) {

@@ -20,6 +20,7 @@ package org.catrobat.paintroid.colorpicker
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.ViewGroup
 import android.widget.LinearLayout
 
@@ -49,6 +50,14 @@ class AlphaSliderView : LinearLayout {
         }
 
         addView(alphaSlider)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
+        when (ev?.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> parent?.requestDisallowInterceptTouchEvent(true)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> parent?.requestDisallowInterceptTouchEvent(false)
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     fun getAlphaSlider(): AlphaSlider? = alphaSlider

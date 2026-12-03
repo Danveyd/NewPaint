@@ -62,6 +62,7 @@ import org.catrobat.paintroid.command.implementation.SetDimensionCommand
 import org.catrobat.paintroid.command.implementation.SprayCommand
 import org.catrobat.paintroid.command.implementation.ClipboardCommand
 import org.catrobat.paintroid.command.implementation.TextToolCommand
+import org.catrobat.paintroid.command.implementation.BlurPathCommand
 import org.catrobat.paintroid.command.implementation.SmudgePathCommand
 import org.catrobat.paintroid.common.Constants.DOWNLOADS_DIRECTORY
 import org.catrobat.paintroid.common.SPECIFIC_FILETYPE_SHARED_PREFERENCES_NAME
@@ -74,6 +75,7 @@ import org.catrobat.paintroid.tools.drawable.OvalDrawable
 import org.catrobat.paintroid.tools.drawable.RectangleDrawable
 import org.catrobat.paintroid.tools.drawable.ShapeDrawable
 import org.catrobat.paintroid.tools.drawable.StarDrawable
+import org.catrobat.paintroid.tools.drawable.TriangleDrawable
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -82,7 +84,7 @@ import java.io.OutputStream
 open class CommandSerializer(private val activityContext: Context, private val commandManager: CommandManager, private val model: MainActivityContracts.Model) {
 
     companion object {
-        const val CURRENT_IMAGE_VERSION = 2
+        const val CURRENT_IMAGE_VERSION = 3
         const val MAGIC_VALUE = "CATROBAT"
     }
 
@@ -134,6 +136,7 @@ open class CommandSerializer(private val activityContext: Context, private val c
             put(OvalDrawable::class.java, GeometricFillCommandSerializer.OvalDrawableSerializer(version))
             put(RectangleDrawable::class.java, GeometricFillCommandSerializer.RectangleDrawableSerializer(version))
             put(StarDrawable::class.java, GeometricFillCommandSerializer.StarDrawableSerializer(version))
+            put(TriangleDrawable::class.java, GeometricFillCommandSerializer.TriangleDrawableSerializer(version))
             put(ShapeDrawable::class.java, null)
             put(RectF::class.java, DataStructuresSerializer.RectFSerializer(version))
             put(ClipboardCommand::class.java, ClipboardCommandSerializer(version))
@@ -142,6 +145,7 @@ open class CommandSerializer(private val activityContext: Context, private val c
             put(SerializablePath.Cube::class.java, SerializablePath.PathActionCubeSerializer(version))
             put(Bitmap::class.java, BitmapSerializer(version))
             put(SmudgePathCommand::class.java, SmudgePathCommandSerializer(version))
+            put(BlurPathCommand::class.java, BlurPathCommandSerializer(version))
             put(ColorHistory::class.java, ColorHistorySerializer(version))
             put(ClippingCommand::class.java, ClippingCommandSerializer(version))
             put(LayerOpacityCommand::class.java, LayerOpacityCommandSerializer(version))

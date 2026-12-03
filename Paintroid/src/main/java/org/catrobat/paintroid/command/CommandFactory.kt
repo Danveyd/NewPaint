@@ -79,6 +79,13 @@ interface CommandFactory {
 
     fun createPathCommand(paint: Paint, path: SerializablePath): Command
 
+    fun createBlurPathCommand(
+        pointPath: MutableList<PointF>,
+        brushSize: Float,
+        strength: Int,
+        strokeCap: Paint.Cap
+    ): Command
+
     fun createSmudgePathCommand(
         bitmap: Bitmap,
         pointPath: MutableList<PointF>,

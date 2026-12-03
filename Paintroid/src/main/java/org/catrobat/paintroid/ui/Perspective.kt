@@ -25,7 +25,10 @@ import androidx.annotation.VisibleForTesting
 import org.catrobat.paintroid.MainActivity
 import kotlin.jvm.Synchronized
 import kotlin.math.max
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
 
 const val MIN_SCALE = 0.1f
 const val MAX_SCALE = 100f
@@ -48,6 +51,11 @@ open class Perspective(private var bitmapWidth: Int, private var bitmapHeight: I
 
     @VisibleForTesting
     var surfaceScale = 1f
+
+    @JvmField
+    var surfaceRotation = 0f
+
+    private var rawRotation = 0f
 
     @JvmField
     var surfaceTranslationX = 0f
@@ -129,6 +137,8 @@ open class Perspective(private var bitmapWidth: Int, private var bitmapHeight: I
         val zoomFactor = calculateZoomFactor()
 
         surfaceScale = scaleForCenterBitmap * zoomFactor
+        surfaceRotation = 0f
+        rawRotation = 0f
     }
 
     @Synchronized
@@ -158,6 +168,47 @@ open class Perspective(private var bitmapWidth: Int, private var bitmapHeight: I
         scale = surfaceScale * factor
     }
 
+    private fun normalizeAngle(deg: Float): Float {
+        var a = deg % 360f
+        if (a <= -180f) a += 360f
+        if (a > 180f) a -= 360f
+        return a
+    }
+
+    private fun snapAngle(deg: Float): Float {
+        val targets = floatArrayOf(0f, 90f, 180f, -180f, -90f)
+        for (target in targets) {
+            if (abs(deg - target) <= 6f) return if (target == -180f) 180f else target
+        }
+        return deg
+    }
+
+    @Synchronized
+    fun transform(scaleFactor: Float, deltaAngleDeg: Float, focusX: Float, focusY: Float, dx: Float, dy: Float) {
+        val canvasAnchor = PointF(focusX - dx, focusY - dy)
+        convertToCanvasFromSurface(canvasAnchor)
+
+        if (scaleFactor > 0f && scaleFactor != 1f) {
+            scale = surfaceScale * scaleFactor
+        }
+        if (deltaAngleDeg != 0f) {
+            rawRotation = normalizeAngle(rawRotation + deltaAngleDeg)
+            surfaceRotation = snapAngle(rawRotation)
+        }
+
+        val dxScr = (focusX - surfaceCenterX) / surfaceScale
+        val dyScr = (focusY - surfaceCenterY) / surfaceScale
+        val rad = -Math.toRadians(surfaceRotation.toDouble())
+        val cosA = cos(rad).toFloat()
+        val sinA = sin(rad).toFloat()
+        surfaceTranslationX = (dxScr * cosA - dyScr * sinA) + surfaceCenterX - canvasAnchor.x
+        surfaceTranslationY = (dxScr * sinA + dyScr * cosA) + surfaceCenterY - canvasAnchor.y
+
+        val maxRadius = (bitmapWidth + bitmapHeight) * 0.5f + max(surfaceWidth, surfaceHeight) / surfaceScale - SCROLL_BORDER / surfaceScale
+        surfaceTranslationX = surfaceTranslationX.coerceIn(initialTranslationX - maxRadius, initialTranslationX + maxRadius)
+        surfaceTranslationY = surfaceTranslationY.coerceIn(initialTranslationY - maxRadius, initialTranslationY + maxRadius)
+    }
+
     @Synchronized
     fun translate(dx: Float, dy: Float) {
         surfaceTranslationX += dx / surfaceScale
@@ -178,18 +229,34 @@ open class Perspective(private var bitmapWidth: Int, private var bitmapHeight: I
 
     @Synchronized
     fun convertToCanvasFromSurface(surfacePoint: PointF) {
-        surfacePoint.x =
-            (surfacePoint.x - surfaceCenterX) / surfaceScale + surfaceCenterX - surfaceTranslationX
-        surfacePoint.y =
-            (surfacePoint.y - surfaceCenterY) / surfaceScale + surfaceCenterY - surfaceTranslationY
+        val dx = (surfacePoint.x - surfaceCenterX) / surfaceScale
+        val dy = (surfacePoint.y - surfaceCenterY) / surfaceScale
+        if (surfaceRotation != 0f) {
+            val rad = -Math.toRadians(surfaceRotation.toDouble())
+            val cosA = cos(rad).toFloat()
+            val sinA = sin(rad).toFloat()
+            surfacePoint.x = dx * cosA - dy * sinA + surfaceCenterX - surfaceTranslationX
+            surfacePoint.y = dx * sinA + dy * cosA + surfaceCenterY - surfaceTranslationY
+        } else {
+            surfacePoint.x = dx + surfaceCenterX - surfaceTranslationX
+            surfacePoint.y = dy + surfaceCenterY - surfaceTranslationY
+        }
     }
 
     @Synchronized
     fun convertToSurfaceFromCanvas(canvasPoint: PointF) {
-        canvasPoint.x =
-            (canvasPoint.x + surfaceTranslationX - surfaceCenterX) * surfaceScale + surfaceCenterX
-        canvasPoint.y =
-            (canvasPoint.y + surfaceTranslationY - surfaceCenterY) * surfaceScale + surfaceCenterY
+        val px = canvasPoint.x + surfaceTranslationX - surfaceCenterX
+        val py = canvasPoint.y + surfaceTranslationY - surfaceCenterY
+        if (surfaceRotation != 0f) {
+            val rad = Math.toRadians(surfaceRotation.toDouble())
+            val cosA = cos(rad).toFloat()
+            val sinA = sin(rad).toFloat()
+            canvasPoint.x = (px * cosA - py * sinA) * surfaceScale + surfaceCenterX
+            canvasPoint.y = (px * sinA + py * cosA) * surfaceScale + surfaceCenterY
+        } else {
+            canvasPoint.x = px * surfaceScale + surfaceCenterX
+            canvasPoint.y = py * surfaceScale + surfaceCenterY
+        }
     }
 
     @Synchronized
@@ -208,8 +275,12 @@ open class Perspective(private var bitmapWidth: Int, private var bitmapHeight: I
 
     @Synchronized
     fun applyToCanvas(canvas: Canvas) {
-        canvas.scale(surfaceScale, surfaceScale, surfaceCenterX, surfaceCenterY)
-        canvas.translate(surfaceTranslationX, surfaceTranslationY)
+        canvas.translate(surfaceCenterX, surfaceCenterY)
+        canvas.scale(surfaceScale, surfaceScale)
+        if (surfaceRotation != 0f) {
+            canvas.rotate(surfaceRotation)
+        }
+        canvas.translate(surfaceTranslationX - surfaceCenterX, surfaceTranslationY - surfaceCenterY)
     }
 
     private fun getExactCenterYIgnoreWindowResize(actualExactCenterY: Float): Float {

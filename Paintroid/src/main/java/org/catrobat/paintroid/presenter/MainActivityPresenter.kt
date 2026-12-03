@@ -829,7 +829,9 @@ open class MainActivityPresenter(
     }
 
     private fun switchTool(type: ToolType) {
-        navigator.setMaskFilterToNull()
+        if (type != ToolType.BRUSH || toolController.toolType == ToolType.WATERCOLOR) {
+            navigator.setMaskFilterToNull()
+        }
         view.hideKeyboard()
         downTimer = object :
             CountDownTimer(

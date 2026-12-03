@@ -23,9 +23,12 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import org.catrobat.paintroid.contract.LayerContracts
 import org.catrobat.paintroid.tools.Tool
+import org.catrobat.paintroid.tools.implementation.BlurTool
 
 open class LayerModel : LayerContracts.Model {
     override var currentLayer: LayerContracts.Layer? = null
+    private val layerAlphaPaint = Paint().apply { isFilterBitmap = false }
+    private val eraserTempCanvas = Canvas()
     override var width = 0
     override var height = 0
     override val layers: ArrayList<LayerContracts.Layer> = arrayListOf()
@@ -80,10 +83,8 @@ open class LayerModel : LayerContracts.Model {
     fun drawLayersOntoCanvas(canvas: Canvas?) {
         layers.asReversed().forEach { layer ->
             if (layer.isVisible) {
-                val alphaPaint = Paint().apply {
-                    isFilterBitmap = false
-                    alpha = layer.getValueForOpacityPercentage()
-                }
+                layerAlphaPaint.alpha = layer.getValueForOpacityPercentage()
+                val alphaPaint = layerAlphaPaint
                 canvas?.drawBitmap(layer.bitmap, 0f, 0f, alphaPaint)
             }
         }
@@ -98,12 +99,13 @@ open class LayerModel : LayerContracts.Model {
         layers.asReversed().forEach { layer ->
             val layerIndex = getLayerIndexOf(layer)
             if (layer.isVisible) {
-                val alphaPaint = Paint().apply {
-                    isFilterBitmap = false
-                    alpha = layer.getValueForOpacityPercentage()
+                layerAlphaPaint.alpha = layer.getValueForOpacityPercentage()
+                val alphaPaint = layerAlphaPaint
+                val replaceWithBlur = layerIndex == currentLayerIndex && tool is BlurTool && tool.hasActivePreview()
+                if (!replaceWithBlur) {
+                    surfaceViewCanvas?.drawBitmap(layer.bitmap, 0f, 0f, alphaPaint)
+                    drawingBoardCanvas?.drawBitmap(layer.bitmap, 0f, 0f, alphaPaint)
                 }
-                surfaceViewCanvas?.drawBitmap(layer.bitmap, 0f, 0f, alphaPaint)
-                drawingBoardCanvas?.drawBitmap(layer.bitmap, 0f, 0f, alphaPaint)
                 if (surfaceViewCanvas != null && layerIndex == currentLayerIndex) {
                     tool?.draw(surfaceViewCanvas)
                 }
@@ -124,14 +126,12 @@ open class LayerModel : LayerContracts.Model {
         layers.asReversed().forEach { layer ->
             val layerIndex = getLayerIndexOf(layer)
             if (layer.isVisible) {
-                val alphaPaint = Paint().apply {
-                    isFilterBitmap = false
-                    alpha = layer.getValueForOpacityPercentage()
-                }
+                layerAlphaPaint.alpha = layer.getValueForOpacityPercentage()
+                val alphaPaint = layerAlphaPaint
                 surfaceViewCanvas?.drawBitmap(layer.bitmap, 0f, 0f, alphaPaint)
                 if (surfaceViewCanvas != null && layerIndex == currentLayerIndex) {
                     bitmapWithEraseApplied = currentLayer?.bitmap
-                    eraseAppliedCanvas = bitmapWithEraseApplied?.let { Canvas(it) }
+                    eraseAppliedCanvas = bitmapWithEraseApplied?.let { eraserTempCanvas.setBitmap(it); eraserTempCanvas }
                     eraseAppliedCanvas?.let { tool?.draw(it) }
                     bitmapWithEraseApplied?.let { surfaceViewCanvas.drawBitmap(it, 0f, 0f, alphaPaint) }
                 }

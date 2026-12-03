@@ -31,6 +31,7 @@ interface ToolPaint {
     val previewColor: Int
     var strokeWidth: Float
     var strokeCap: Cap
+    var brushPreset: BrushPreset
     val checkeredShader: Shader?
 
     fun setAntialiasing()

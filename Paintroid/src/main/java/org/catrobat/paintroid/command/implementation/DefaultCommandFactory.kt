@@ -132,6 +132,13 @@ class DefaultCommandFactory : CommandFactory {
         commonFactory.createSerializablePath(path)
     )
 
+    override fun createBlurPathCommand(
+        pointPath: MutableList<PointF>,
+        brushSize: Float,
+        strength: Int,
+        strokeCap: Paint.Cap
+    ): Command = BlurPathCommand(pointPath.mapTo(mutableListOf()) { PointF(it.x, it.y) }, brushSize, strength, strokeCap)
+
     override fun createSmudgePathCommand(
         bitmap: Bitmap,
         pointPath: MutableList<PointF>,

@@ -51,6 +51,7 @@ class DefaultShapeToolOptionsView(rootView: ViewGroup) : ShapeToolOptionsView {
     private val circleButton: AppCompatImageButton
     private val heartButton: AppCompatImageButton
     private val starButton: AppCompatImageButton
+    private val triangleButton: AppCompatImageButton
     private val fillButton: AppCompatImageButton
     private val outlineButton: AppCompatImageButton
     private val outlineView: View
@@ -72,6 +73,7 @@ class DefaultShapeToolOptionsView(rootView: ViewGroup) : ShapeToolOptionsView {
             circleButton = findViewById(R.id.pocketpaint_shapes_circle_btn)
             heartButton = findViewById(R.id.pocketpaint_shapes_heart_btn)
             starButton = findViewById(R.id.pocketpaint_shapes_star_btn)
+            triangleButton = findViewById(R.id.pocketpaint_shapes_triangle_btn)
             fillButton = findViewById(R.id.pocketpaint_shape_ibtn_fill)
             outlineButton = findViewById(R.id.pocketpaint_shape_ibtn_outline)
             shapeToolDialogTitle = findViewById(R.id.pocketpaint_shape_tool_dialog_title)
@@ -99,6 +101,7 @@ class DefaultShapeToolOptionsView(rootView: ViewGroup) : ShapeToolOptionsView {
         circleButton.setOnClickListener { onShapeClicked(DrawableShape.OVAL) }
         heartButton.setOnClickListener { onShapeClicked(DrawableShape.HEART) }
         starButton.setOnClickListener { onShapeClicked(DrawableShape.STAR) }
+        triangleButton.setOnClickListener { onShapeClicked(DrawableShape.TRIANGLE) }
         fillButton.setOnClickListener { onDrawTypeClicked(DrawableStyle.FILL) }
         outlineButton.setOnClickListener { onDrawTypeClicked(DrawableStyle.STROKE) }
         outlineWidthSeekBar.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
@@ -151,7 +154,7 @@ class DefaultShapeToolOptionsView(rootView: ViewGroup) : ShapeToolOptionsView {
     }
 
     private fun resetShapeActivated() {
-        val buttons = arrayOf<View>(squareButton, circleButton, heartButton, starButton)
+        val buttons = arrayOf<View>(squareButton, circleButton, heartButton, starButton, triangleButton)
         for (button in buttons) {
             button.isSelected = false
         }
@@ -185,6 +188,10 @@ class DefaultShapeToolOptionsView(rootView: ViewGroup) : ShapeToolOptionsView {
                 starButton.isSelected = true
                 setShapeToolDialogTitle(R.string.shape_tool_dialog_star_title)
             }
+            DrawableShape.TRIANGLE -> {
+                triangleButton.isSelected = true
+                setShapeToolDialogTitle(R.string.shape_tool_dialog_triangle_title)
+            }
         }
     }
 
@@ -194,6 +201,7 @@ class DefaultShapeToolOptionsView(rootView: ViewGroup) : ShapeToolOptionsView {
         circleButtonResource: Int,
         heartButtonResource: Int,
         starButtonResource: Int,
+        triangleButtonResource: Int,
         visibility: Int
     ) {
         shapeToolFillOutline.setText(fillTitle)
@@ -201,6 +209,7 @@ class DefaultShapeToolOptionsView(rootView: ViewGroup) : ShapeToolOptionsView {
         circleButton.setImageResource(circleButtonResource)
         heartButton.setImageResource(heartButtonResource)
         starButton.setImageResource(starButtonResource)
+        triangleButton.setImageResource(triangleButtonResource)
         outlineWidthSeekBar.visibility = visibility
         outlineWidthEditText.visibility = visibility
         outlineView.visibility = visibility
@@ -218,6 +227,7 @@ class DefaultShapeToolOptionsView(rootView: ViewGroup) : ShapeToolOptionsView {
                     R.drawable.ic_pocketpaint_circle,
                     R.drawable.ic_pocketpaint_heart,
                     R.drawable.ic_pocketpaint_star,
+                    R.drawable.ic_pocketpaint_triangle,
                     View.GONE
                 )
             }
@@ -229,6 +239,7 @@ class DefaultShapeToolOptionsView(rootView: ViewGroup) : ShapeToolOptionsView {
                     R.drawable.ic_pocketpaint_circle_out,
                     R.drawable.ic_pocketpaint_heart_out,
                     R.drawable.ic_pocketpaint_star_out,
+                    R.drawable.ic_pocketpaint_triangle_out,
                     View.VISIBLE
                 )
             }

@@ -248,4 +248,20 @@
                 android:text="@string/button_clip"/>
         </LinearLayout>
     </TableRow>
+    <TableRow
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="16dp">
+        <LinearLayout
+            android:id="@+id/pocketpaint_tools_blur"
+            tools:ignore="UseCompoundDrawables"
+            style="@style/PocketPaintToolSelectionButton">
+            <ImageView
+                style="@style/PocketPaintToolSelectionButtonImageView"
+                android:src="@drawable/ic_pocketpaint_tool_blur"
+                android:contentDescription="@string/button_blur"/>
+            <TextView
+                style="@style/PocketPaintToolSelectionButtonTextView"
+                android:text="@string/button_blur"/>
+        </LinearLayout>
+    </TableRow>
 </TableLayout>

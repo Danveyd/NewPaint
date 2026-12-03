@@ -37,6 +37,7 @@ import org.catrobat.paintroid.ui.tools.DefaultClipboardToolOptionsView
 import org.catrobat.paintroid.ui.tools.DefaultImportToolOptionsView
 import org.catrobat.paintroid.ui.tools.DefaultTextToolOptionsView
 import org.catrobat.paintroid.ui.tools.DefaultTransformToolOptionsView
+import org.catrobat.paintroid.ui.tools.DefaultBlurToolOptionsView
 import org.catrobat.paintroid.ui.tools.DefaultSmudgeToolOptionsView
 
 private const val DRAW_TIME_INIT: Long = 30_000_000
@@ -184,6 +185,15 @@ class DefaultToolFactory(var mainActivity: MainActivity) : ToolFactory {
                 idlingResource,
                 commandManager,
                 DRAW_TIME_INIT
+            )
+            ToolType.BLUR -> BlurTool(
+                DefaultBlurToolOptionsView(toolLayout),
+                contextCallback,
+                toolOptionsViewController,
+                toolPaint,
+                workspace,
+                idlingResource,
+                commandManager
             )
             ToolType.SMUDGE -> SmudgeTool(
                 DefaultSmudgeToolOptionsView(toolLayout),

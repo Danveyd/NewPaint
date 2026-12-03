@@ -202,4 +202,7 @@
     <string name="dialog_scale_title">A imagem é grande demais para ser carregada</string>
     <string name="dialog_scale_message">A imagem é grande demais para ser carregada. Toque em OK para reduzir a imagem automaticamente.</string>
     <string name="zoom_window_description">Mostra uma parte ampliada da área de desenho</string>
+    <string name="shape_tool_dialog_triangle_title">Triângulo</string>
+    <string name="button_blur">Desfoque</string>
+    <string name="blur_tool_dialog_strength_title">Intensidade</string>
 </resources>

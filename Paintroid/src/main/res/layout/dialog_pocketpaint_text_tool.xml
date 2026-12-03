@@ -159,7 +159,7 @@
                 android:imeOptions="flagNoExtractUi"
                 android:importantForAutofill="no"
                 android:inputType="textMultiLine"
-                android:textColor="@android:color/black" />
+                android:textColor="@android:color/white" />
         </RelativeLayout>
     </RelativeLayout>
 

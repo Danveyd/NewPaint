@@ -46,6 +46,8 @@ interface Tool {
 
     fun changePaintStrokeCap(cap: Cap)
 
+    fun changeBrushPreset(preset: BrushPreset)
+
     fun draw(canvas: Canvas)
 
     fun resetInternalState(stateChange: StateChange)

@@ -250,4 +250,7 @@
 
     <string name="zoom_window_description">Used to display a zoomed in part of the drawing surface</string>
 
+    <string name="shape_tool_dialog_triangle_title">Triangle</string>
+    <string name="button_blur">Blur</string>
+    <string name="blur_tool_dialog_strength_title">Strength</string>
 </resources>

@@ -19,6 +19,7 @@
 package org.catrobat.paintroid.tools.common
 
 import android.graphics.MaskFilter
+import android.graphics.PathEffect
 import android.graphics.Paint.Cap
 import org.catrobat.paintroid.tools.ToolPaint
 import org.catrobat.paintroid.tools.ToolType
@@ -39,4 +40,7 @@ class CommonBrushPreviewListener(
 
     override val maskFilter: MaskFilter?
         get() = toolPaint.paint.maskFilter
+
+    override val pathEffect: PathEffect?
+        get() = toolPaint.paint.pathEffect
 }
